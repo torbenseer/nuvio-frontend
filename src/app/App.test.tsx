@@ -44,7 +44,7 @@ describe("Nuvio first slice", () => {
     await user.clear(screen.getByLabelText("E-Mail"));
     await user.type(screen.getByLabelText("E-Mail"), "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Einloggen" }));
-    expect(await screen.findByRole("heading", { name: "Heute" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Nächster Schritt" })).toBeVisible();
   });
 
   test("Today renders zero actions", async () => {
@@ -52,7 +52,7 @@ describe("Nuvio first slice", () => {
 
     await renderApp("/");
 
-    expect(await screen.findByText("Für den Moment ist alles in Ordnung. Du kannst später weitermachen.")).toBeVisible();
+    expect(await screen.findByText("Noch nichts vorbereitet. Wähle ein Thema, das dich gerade interessiert.")).toBeVisible();
   });
 
   test("Today renders one action", async () => {
@@ -67,7 +67,7 @@ describe("Nuvio first slice", () => {
 
     await renderApp("/");
 
-    expect(await screen.findByText("Review zu linearen Gleichungen")).toBeVisible();
+    expect(await screen.findByText("Kleine Wiederholung zu linearen Gleichungen")).toBeVisible();
     expect(screen.getAllByRole("article")).toHaveLength(3);
   });
 
@@ -86,16 +86,16 @@ describe("Nuvio first slice", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByRole("heading", { name: "Algebra Foundations" })).toBeVisible();
-    expect(screen.getByText("Wie nah ist dir das Thema gerade?")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Mit erster Aufgabe starten" })).toBeDisabled();
+    expect(screen.getByText("Wie vertraut fühlt sich das Thema gerade an?")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Wähle aus, wie vertraut es sich anfühlt." })).toBeDisabled();
 
     await user.click(screen.getByRole("radio", { name: /Neu für mich/ }));
     expect(screen.getByText("Lineare Gleichungen sind kleine Rückwärtsrätsel.")).toBeVisible();
 
-    await user.click(screen.getByRole("radio", { name: /Ich kenne es grob/ }));
+    await user.click(screen.getByRole("radio", { name: /Schon mal gesehen/ }));
     expect(screen.getByText("Du kennst die Idee wahrscheinlich schon: beide Seiten bleiben im Gleichgewicht.")).toBeVisible();
 
-    await user.click(screen.getByRole("radio", { name: /Ich kann es schon recht gut/ }));
+    await user.click(screen.getByRole("radio", { name: /Ich will es festigen/ }));
     expect(screen.getByText("Hier geht es nicht um die Regel, sondern um Tempo und Sicherheit.")).toBeVisible();
   });
 
@@ -114,8 +114,8 @@ describe("Nuvio first slice", () => {
     await renderApp("/start-path/10");
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("radio", { name: /Ich kenne es grob/ }));
-    await user.click(screen.getByRole("button", { name: "Mit erster Aufgabe starten" }));
+    await user.click(await screen.findByRole("radio", { name: /Schon mal gesehen/ }));
+    await user.click(screen.getByRole("button", { name: "Einstieg vorbereiten" }));
 
     expect(requestBody).toEqual({ self_assessment: "rough" });
     expect(await screen.findByText("Loese 2x + 3 = 11.")).toBeVisible();
@@ -128,15 +128,15 @@ describe("Nuvio first slice", () => {
     expect(await screen.findByText("Loese 2x + 3 = 11.")).toBeVisible();
     await user.type(screen.getByLabelText("Antwort"), "4");
     await user.click(screen.getByRole("button", { name: "Antwort prüfen" }));
-    expect(await screen.findByText("Richtig. Ziehe zuerst 3 ab und teile dann durch 2.")).toBeVisible();
+    expect(await screen.findByText("Ziehe zuerst 3 ab und teile dann durch 2.")).toBeVisible();
 
     await renderApp("/task/800");
     await user.click(await screen.findByRole("button", { name: "Unsicher" }));
-    expect(await screen.findByText("Nicht sicher? Passt. Nuvio plant eine kurze Wiederholung.")).toBeVisible();
+    expect(await screen.findByText("Diese Stelle kommt später in einer leichteren Form wieder.")).toBeVisible();
 
     await renderApp("/task/800");
-    await user.click(await screen.findByRole("button", { name: "Überspringen" }));
-    expect(await screen.findByText("Für jetzt übersprungen. Nuvio nimmt es später wieder auf.")).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: "Für später überspringen" }));
+    expect(await screen.findByText("Nuvio legt diese Aufgabe für später beiseite.")).toBeVisible();
   });
 
   test("Review answer reaches feedback", async () => {
@@ -147,7 +147,7 @@ describe("Nuvio first slice", () => {
     await user.type(screen.getByLabelText("Antwort"), "4");
     await user.click(screen.getByRole("button", { name: "Antwort prüfen" }));
 
-    expect(await screen.findByText("Richtig. Ziehe zuerst 3 ab und teile dann durch 2.")).toBeVisible();
+    expect(await screen.findByText("Ziehe zuerst 3 ab und teile dann durch 2.")).toBeVisible();
   });
 
   test("Feedback returns to Today", async () => {
@@ -155,9 +155,9 @@ describe("Nuvio first slice", () => {
     const user = userEvent.setup();
 
     expect(await screen.findByText("Unsicher markiert.")).toBeVisible();
-    expect(screen.getByText("Nuvio bringt diese Stelle später wieder.")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Zurück zu Heute" }));
-    expect(await screen.findByRole("heading", { name: "Heute" })).toBeVisible();
+    expect(screen.getByText("Nuvio bringt diesen Gedanken später ruhig wieder.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Weiter zum nächsten kleinen Schritt" }));
+    expect(await screen.findByRole("heading", { name: "Nächster Schritt" })).toBeVisible();
   });
 
   test("Settings switches locale and persists preferences", async () => {
@@ -165,7 +165,7 @@ describe("Nuvio first slice", () => {
     const user = userEvent.setup();
 
     await user.selectOptions(await screen.findByLabelText("Sprache"), "en");
-    await user.click(screen.getByRole("button", { name: "Speichern" }));
+    await user.click(screen.getByRole("button", { name: "Änderungen speichern" }));
 
     expect(await screen.findByText("Saved")).toBeVisible();
     expect(document.documentElement.lang).toBe("en");

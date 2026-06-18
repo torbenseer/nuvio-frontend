@@ -100,7 +100,7 @@ export const fixtures = {
       data: [
         {
           type: "task",
-          title: "Lineare Gleichungen ueben",
+          title: "Lineare Gleichungen als kleiner Denkimpuls",
           estimated_minutes: 5,
           priority: 1,
           target: { type: "task", id: 800 },
@@ -113,14 +113,14 @@ export const fixtures = {
       data: [
         {
           type: "review",
-          title: "Review zu linearen Gleichungen",
+          title: "Kleine Wiederholung zu linearen Gleichungen",
           estimated_minutes: 5,
           priority: 1,
           target: { type: "review", id: 501 },
         },
         {
           type: "task",
-          title: "Klammern in Gleichungen ueben",
+          title: "Klammern in Gleichungen anschauen",
           estimated_minutes: 8,
           priority: 2,
           target: { type: "task", id: 801 },
@@ -147,7 +147,7 @@ export const fixtures = {
         },
         {
           type: "review",
-          title: "Sichtbares Review",
+          title: "Sichtbare kleine Wiederholung",
           estimated_minutes: 5,
           priority: 2,
           target: { type: "review", id: 501 },
@@ -242,8 +242,8 @@ export const fixtures = {
 };
 
 function resultText(result: "correct" | "incorrect" | "unsure" | "skipped") {
-  if (result === "correct") return "Richtig. Ziehe zuerst 3 ab und teile dann durch 2.";
-  if (result === "incorrect") return "Noch nicht ganz. Nuvio plant eine kurze Wiederholung.";
-  if (result === "unsure") return "Nicht sicher? Passt. Nuvio plant eine kurze Wiederholung.";
-  return "Für jetzt übersprungen. Nuvio nimmt es später wieder auf.";
+  if (result === "correct") return "Ziehe zuerst 3 ab und teile dann durch 2.";
+  if (result === "incorrect") return "Ein guter Start wäre: Entferne zuerst die 3 auf beiden Seiten.";
+  if (result === "unsure") return "Diese Stelle kommt später in einer leichteren Form wieder.";
+  return "Nuvio legt diese Aufgabe für später beiseite.";
 }

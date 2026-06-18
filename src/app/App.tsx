@@ -215,13 +215,21 @@ function LoginScreen() {
   });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4">
+    <main className="login-shell bg-[var(--color-bg)] px-4">
+      <section className="login-intro" aria-labelledby="login-heading">
+        <p className="eyebrow">{t("appName")}</p>
+        <h1 id="login-heading">{t("login.heading")}</h1>
+        <p>{t("login.subheading")}</p>
+        <div className="login-note">
+          <p>{t("login.afterLogin")}</p>
+          <p>{t("login.trust")}</p>
+        </div>
+      </section>
       <form
         aria-label={t("login.heading")}
-        className="w-full max-w-sm rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-panel)]"
+        className="login-form"
         onSubmit={form.handleSubmit((values) => login.mutate(values))}
       >
-        <h1 className="mb-5 text-[22px] font-semibold leading-tight">{t("login.heading")}</h1>
         <Field label={t("login.email")} error={form.formState.errors.email ? t("errors.validation") : undefined}>
           <input className="input" type="email" {...form.register("email", { required: true })} />
         </Field>
@@ -236,6 +244,7 @@ function LoginScreen() {
         <Button className="w-full" disabled={login.isPending}>
           {login.isPending ? t("login.submitting") : t("login.submit")}
         </Button>
+        <p className="login-demo-hint">{t("login.demoHint")}</p>
       </form>
     </main>
   );
@@ -247,6 +256,11 @@ function TodayScreen() {
   const today = useQuery({ queryKey: queryKeys.today.current, queryFn: () => api.today() });
   const progress = useQuery({ queryKey: queryKeys.progress.summary, queryFn: () => api.progressSummary() });
   const actions = today.data ?? [];
+  const primaryAction = actions[0];
+  const secondaryActions = actions.slice(1);
+  const taskAction = actions.find((action) => action.type === "task");
+  const reviewAction = actions.find((action) => action.type === "review");
+  const [doneForNow, setDoneForNow] = useState(false);
 
   const openAction = async (action: TodayAction) => {
     if (action.type === "start_path") {
@@ -267,11 +281,30 @@ function TodayScreen() {
           {today.isLoading ? <SkeletonRows /> : null}
           {today.isError ? <ErrorState error={today.error} retry={() => void today.refetch()} title={t("todayScreen.loadError")} /> : null}
           {!today.isLoading && !today.isError && actions.length === 0 ? (
-            <EmptyState title={t("todayScreen.empty")} />
+            <EmptyState title={t("todayScreen.empty")} actionLabel={t("todayScreen.chooseTopic")} />
           ) : null}
-          {actions.map((action) => (
-            <TodayActionCard key={`${action.type}-${action.target.id}`} action={action} onOpen={() => void openAction(action)} />
-          ))}
+          {primaryAction ? (
+            <>
+              <p className="section-note">{t("todayScreen.primaryIntro")}</p>
+              <TodayActionCard action={primaryAction} emphasis="primary" onOpen={() => void openAction(primaryAction)} />
+            </>
+          ) : null}
+          {secondaryActions.length > 0 ? (
+            <div className="secondary-actions">
+              <p className="section-note">{t("todayScreen.secondaryIntro")}</p>
+              {secondaryActions.map((action) => (
+                <TodayActionCard key={`${action.type}-${action.target.id}`} action={action} onOpen={() => void openAction(action)} />
+              ))}
+            </div>
+          ) : null}
+          {!today.isLoading && !today.isError && actions.length > 0 ? (
+            <BadDayMode
+              doneForNow={doneForNow}
+              onDone={() => setDoneForNow(true)}
+              onReview={reviewAction ? () => void openAction(reviewAction) : undefined}
+              onTask={taskAction ? () => void openAction(taskAction) : undefined}
+            />
+          ) : null}
         </div>
       </section>
       <ProgressSummaryPanel progress={progress.data} loading={progress.isLoading} />
@@ -279,7 +312,7 @@ function TodayScreen() {
   );
 }
 
-function TodayActionCard({ action, onOpen }: { action: TodayAction; onOpen: () => void }) {
+function TodayActionCard({ action, emphasis = "secondary", onOpen }: { action: TodayAction; emphasis?: "primary" | "secondary"; onOpen: () => void }) {
   const { t } = useTranslation();
   const label =
     action.type === "start_path"
@@ -299,9 +332,9 @@ function TodayActionCard({ action, onOpen }: { action: TodayAction; onOpen: () =
           : t("todayScreen.type.task");
 
   return (
-    <article className={`today-action ${action.type === "review" ? "today-action-review" : ""}`}>
+    <article className={`today-action ${action.type === "review" ? "today-action-review" : ""} ${emphasis === "primary" ? "today-action-primary" : ""}`}>
       <div className="today-action-main">
-        <h2 className="max-w-[42ch] text-[18px] font-semibold leading-snug">{action.title}</h2>
+        <h2 className="max-w-[42ch] text-[18px] font-semibold leading-snug">{friendlyActionTitle(action)}</h2>
         <p className="meta-row">
           <span>{typeLabel}</span>
           <span>{t("todayScreen.minutes", { count: action.estimated_minutes })}</span>
@@ -312,6 +345,53 @@ function TodayActionCard({ action, onOpen }: { action: TodayAction; onOpen: () =
       </Button>
     </article>
   );
+}
+
+function BadDayMode({
+  doneForNow,
+  onDone,
+  onReview,
+  onTask,
+}: {
+  doneForNow: boolean;
+  onDone: () => void;
+  onReview?: () => void;
+  onTask?: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <section className="bad-day-panel" aria-labelledby="bad-day-heading">
+      <div>
+        <h2 id="bad-day-heading" className="text-[18px] font-semibold">
+          {t("todayScreen.badDayTitle")}
+        </h2>
+        <p className="mt-1 text-sm text-[var(--color-text-muted)]">{t("todayScreen.badDayHelper")}</p>
+      </div>
+      <div className="bad-day-actions">
+        <Button disabled={!onTask} onClick={onTask} type="button" variant="secondary">
+          {t("todayScreen.badDayTask")}
+        </Button>
+        <Button disabled={!onReview} onClick={onReview} type="button" variant="secondary">
+          {t("todayScreen.badDayReview")}
+        </Button>
+        <button className="tertiary-button" onClick={onDone} type="button">
+          {t("todayScreen.badDayDone")}
+        </button>
+      </div>
+      {doneForNow ? (
+        <p className="quiet-success" role="status">
+          {t("todayScreen.badDayDoneNote")} {t("todayScreen.doneHint")}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function friendlyActionTitle(action: TodayAction) {
+  if (action.type !== "review") return action.title;
+
+  return action.title.replace(/\bReview\b/gi, "Kleine Wiederholung");
 }
 
 function ProgressSummaryPanel({ progress, loading }: { progress?: ProgressSummary; loading: boolean }) {
@@ -412,7 +492,7 @@ function StartPathScreen() {
               }}
               type="button"
             >
-              {startPath.isPending ? t("startPath.starting") : t("startPath.startWithTask")}
+              {startPath.isPending ? t("startPath.starting") : selfAssessment ? t("startPath.startWithTask") : t("startPath.chooseFirst")}
             </Button>
           </>
         ) : null}
@@ -439,6 +519,7 @@ function AssessmentOptions({ value, onChange }: { value: SelfAssessment | null; 
   return (
     <fieldset className="assessment-group">
       <legend className="text-[18px] font-semibold">{t("startPath.assessmentQuestion")}</legend>
+      <p className="mt-2 max-w-[58ch] text-sm text-[var(--color-text-muted)]">{t("startPath.assessmentHelp")}</p>
       <div className="mt-3 grid gap-2">
         {selfAssessmentOptions.map((option) => (
           <label key={option} className={`assessment-option ${value === option ? "assessment-option-active" : ""}`}>
@@ -565,9 +646,16 @@ function AnswerSurface(
 
   return (
     <WorkSurface title={props.submitKind === "review" ? t("task.reviewHeading") : t("task.heading")} prompt={props.prompt}>
+      {props.submitKind === "review" ? <p className="review-note">{t("task.reviewIntro")}</p> : null}
       <form className="answer-panel" onSubmit={form.handleSubmit(submitAnswer)}>
         <Field label={t("task.answer")} helper={t("task.answerHelp")} error={fieldError ?? undefined}>
-          <input className="input" inputMode="decimal" aria-invalid={Boolean(fieldError)} {...form.register("answer")} />
+          <input
+            className="input answer-input"
+            inputMode="decimal"
+            placeholder={t("task.answerPlaceholder")}
+            aria-invalid={Boolean(fieldError)}
+            {...form.register("answer")}
+          />
         </Field>
         {screenError ? (
           <p className="mt-3 text-sm text-[var(--color-warning)]" role="alert">
@@ -594,19 +682,25 @@ function FeedbackScreen() {
   const search = feedbackRoute.useSearch();
   const reviewScheduled = search.review_scheduled === true || search.review_scheduled === "true";
   const fallback = search.result ? t(`feedback.${search.result}`) : t("feedback.incorrect");
+  const title = search.result ? t(`feedback.${search.result}Title`) : t("feedback.incorrectTitle");
+  const learningHelp = search.feedback_text?.trim() && search.feedback_text.trim() !== fallback ? search.feedback_text.trim() : null;
 
   return (
-    <section className="feedback-surface" aria-labelledby="feedback-heading">
+    <section className={`feedback-surface feedback-${search.result ?? "incorrect"}`} aria-labelledby="feedback-heading">
       <h1 id="feedback-heading" className="text-[22px] font-semibold">
-        {t("feedback.heading")}
+        {title}
       </h1>
-      <p className="mt-3 max-w-[58ch]" aria-live="polite">
-        {search.feedback_text ?? fallback}
-      </p>
+      <p className="mt-3 max-w-[58ch]" aria-live="polite">{fallback}</p>
+      {learningHelp ? <p className="learning-help">{learningHelp}</p> : null}
       {reviewScheduled ? <p className="mt-3 text-sm text-[var(--color-text-muted)]">{t("feedback.reviewScheduled")}</p> : null}
-      <Button className="mt-5" onClick={() => void navigate({ to: "/" })} type="button">
-        {t("feedback.return")}
-      </Button>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button onClick={() => void navigate({ to: "/" })} type="button">
+          {t("feedback.return")}
+        </Button>
+        <Button onClick={() => void navigate({ to: "/" })} type="button" variant="secondary">
+          {t("feedback.done")}
+        </Button>
+      </div>
     </section>
   );
 }
@@ -636,18 +730,15 @@ function SettingsScreen() {
   });
 
   return (
-    <form
-      className="mx-auto max-w-xl rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-5"
-      onSubmit={form.handleSubmit((values) => save.mutate(values))}
-    >
+    <form className="settings-panel" onSubmit={form.handleSubmit((values) => save.mutate(values))}>
       <h1 className="text-[22px] font-semibold">{t("settings")}</h1>
-      <Field label={t("settingsScreen.language")}>
+      <Field label={t("settingsScreen.language")} helper={t("settingsScreen.languageHelp")}>
         <select className="input" {...form.register("locale")}>
           <option value="de">Deutsch</option>
           <option value="en">English</option>
         </select>
       </Field>
-      <Field label={t("settingsScreen.timezone")}>
+      <Field label={t("settingsScreen.timezone")} helper={t("settingsScreen.timezoneHelp")}>
         <input className="input" {...form.register("timezone", { required: true })} />
       </Field>
       {save.isError ? <p className="mt-3 text-sm text-[var(--color-error)]">{t("settingsScreen.saveError")}</p> : null}
@@ -662,10 +753,10 @@ function SettingsScreen() {
 function WorkSurface({ title, prompt, children }: { title: string; prompt: string; children?: ReactNode }) {
   return (
     <section className="work-surface" aria-labelledby="work-heading">
+      <p className="eyebrow">{title}</p>
       <h1 id="work-heading" className="text-[22px] font-semibold leading-tight">
-        {title}
+        {prompt}
       </h1>
-      <p className="task-prompt">{prompt}</p>
       {children}
     </section>
   );
@@ -717,8 +808,8 @@ function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" }) {
   const classes =
     variant === "primary"
-      ? "rounded-sm bg-[var(--color-primary)] px-4 py-2 font-semibold text-white disabled:opacity-70"
-      : "rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 font-semibold text-[var(--color-text)] disabled:opacity-70";
+      ? "button-base button-primary"
+      : "button-base button-secondary";
 
   return (
     <button className={`${classes} ${className}`} {...props}>
@@ -741,8 +832,13 @@ function ErrorState({ title, error, retry }: { title: string; error: unknown; re
   );
 }
 
-function EmptyState({ title }: { title: string }) {
-  return <p className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-4">{title}</p>;
+function EmptyState({ title, actionLabel }: { title: string; actionLabel?: string }) {
+  return (
+    <div className="empty-state">
+      <p>{title}</p>
+      {actionLabel ? <p className="mt-2 text-sm text-[var(--color-text-muted)]">{actionLabel}</p> : null}
+    </div>
+  );
 }
 
 function SkeletonRows() {
