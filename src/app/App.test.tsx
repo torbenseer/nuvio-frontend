@@ -1,0 +1,170 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, http, HttpResponse } from "msw";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+
+import { App, resetAppForTests } from "./App";
+import { initI18n } from "../i18n";
+import { fixtures } from "../mocks/fixtures";
+import { resetMockState } from "../mocks/handlers";
+import { server } from "../mocks/server";
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => {
+  server.resetHandlers();
+  resetMockState();
+  resetAppForTests();
+});
+afterAll(() => server.close());
+
+describe("Nuvio first slice", () => {
+  test("Login handles pending, failure, and success", async () => {
+    server.use(
+      http.post("*/login", async ({ request }) => {
+        const body = (await request.json()) as { email?: string };
+        await delay(50);
+
+        if (body.email === "fail@example.com") {
+          return HttpResponse.json({ message: "The provided credentials are incorrect." }, { status: 422 });
+        }
+
+        return HttpResponse.json(fixtures.login());
+      }),
+    );
+
+    await renderApp("/login");
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("E-Mail"), "fail@example.com");
+    await user.type(screen.getByLabelText("Passwort"), "secret");
+    await user.click(screen.getByRole("button", { name: "Einloggen" }));
+    expect(await screen.findByRole("button", { name: "Wird angemeldet" })).toBeDisabled();
+    expect(await screen.findByText("Das passt noch nicht: E-Mail oder Passwort prüfen.")).toBeVisible();
+
+    await user.clear(screen.getByLabelText("E-Mail"));
+    await user.type(screen.getByLabelText("E-Mail"), "ada@example.com");
+    await user.click(screen.getByRole("button", { name: "Einloggen" }));
+    expect(await screen.findByRole("heading", { name: "Heute" })).toBeVisible();
+  });
+
+  test("Today renders zero actions", async () => {
+    server.use(http.get("*/api/today", () => HttpResponse.json({ data: [], meta: { limit: 3 } })));
+
+    await renderApp("/");
+
+    expect(await screen.findByText("Für den Moment ist alles in Ordnung. Du kannst später weitermachen.")).toBeVisible();
+  });
+
+  test("Today renders one action", async () => {
+    await renderApp("/");
+
+    expect(await screen.findByText("Algebra Foundations starten")).toBeVisible();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
+  test("Today renders three actions", async () => {
+    server.use(http.get("*/api/today", () => HttpResponse.json(fixtures.todayThreeActions())));
+
+    await renderApp("/");
+
+    expect(await screen.findByText("Review zu linearen Gleichungen")).toBeVisible();
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+
+  test("Today defensively caps four returned actions to three", async () => {
+    server.use(http.get("*/api/today", () => HttpResponse.json(fixtures.todayFourReturned())));
+
+    await renderApp("/");
+
+    expect(await screen.findByText("Erste sichtbare Aufgabe")).toBeVisible();
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.queryByText("Nicht rendern")).not.toBeInTheDocument();
+  });
+
+  test("Task supports numeric answer, unsure, and skip", async () => {
+    await renderApp("/task/800");
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Loese 2x + 3 = 11.")).toBeVisible();
+    await user.type(screen.getByLabelText("Antwort"), "4");
+    await user.click(screen.getByRole("button", { name: "Antwort prüfen" }));
+    expect(await screen.findByText("Richtig. Ziehe zuerst 3 ab und teile dann durch 2.")).toBeVisible();
+
+    await renderApp("/task/800");
+    await user.click(await screen.findByRole("button", { name: "Unsicher" }));
+    expect(await screen.findByText("Nicht sicher? Passt. Nuvio plant eine kurze Wiederholung.")).toBeVisible();
+
+    await renderApp("/task/800");
+    await user.click(await screen.findByRole("button", { name: "Überspringen" }));
+    expect(await screen.findByText("Für jetzt übersprungen. Nuvio nimmt es später wieder auf.")).toBeVisible();
+  });
+
+  test("Review answer reaches feedback", async () => {
+    await renderApp("/review/501");
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Loese 2x + 3 = 11.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Antwort"), "4");
+    await user.click(screen.getByRole("button", { name: "Antwort prüfen" }));
+
+    expect(await screen.findByText("Richtig. Ziehe zuerst 3 ab und teile dann durch 2.")).toBeVisible();
+  });
+
+  test("Feedback returns to Today", async () => {
+    await renderApp("/feedback?result=unsure&feedback_text=Unsicher%20markiert.&review_scheduled=true");
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Unsicher markiert.")).toBeVisible();
+    expect(screen.getByText("Nuvio bringt diese Stelle später wieder.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Zurück zu Heute" }));
+    expect(await screen.findByRole("heading", { name: "Heute" })).toBeVisible();
+  });
+
+  test("Settings switches locale and persists preferences", async () => {
+    await renderApp("/settings");
+    const user = userEvent.setup();
+
+    await user.selectOptions(await screen.findByLabelText("Sprache"), "en");
+    await user.click(screen.getByRole("button", { name: "Speichern" }));
+
+    expect(await screen.findByText("Saved")).toBeVisible();
+    expect(document.documentElement.lang).toBe("en");
+  });
+
+  test("visible UI and fixtures avoid pressure and gamification copy", async () => {
+    server.use(http.get("*/api/today", () => HttpResponse.json(fixtures.todayFourReturned())));
+    await renderApp("/");
+
+    await screen.findByText("Erste sichtbare Aufgabe");
+    const scannedText = `${document.body.textContent ?? ""} ${JSON.stringify(fixtures)}`.toLowerCase();
+    const forbidden = [
+      "xp",
+      "badge",
+      "achievement",
+      "streak",
+      "reward level",
+      "catch up",
+      "behind",
+      "failed",
+      "lost progress",
+      "rückstand",
+      "nachholen",
+      "verpasst",
+      "überfällig",
+    ];
+
+    for (const word of forbidden) {
+      expect(scannedText).not.toContain(word);
+    }
+  });
+});
+
+async function renderApp(path: string) {
+  cleanup();
+  resetAppForTests();
+  await initI18n("de");
+  window.history.pushState({}, "", path);
+  const rendered = render(<App />);
+  await waitFor(() => expect(document.documentElement.lang).toBeTruthy());
+  return rendered;
+}
