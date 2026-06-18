@@ -4,22 +4,34 @@ This document maps the first frontend slice to the documented Laravel API and re
 
 ## Current Backend Reality
 
-As of the latest backend pass, the V1 Integrated Learning Loop routes exist in `backend/routes/api.php` and have backend tests:
+As of the first frontend implementation pass, the V1 Integrated Learning Loop and B4 hardening routes exist in the backend and have backend tests:
 
 - `GET /api/status`
+- `GET /sanctum/csrf-cookie`
+- `POST /login`
+- `POST /logout`
 - `GET /api/user`
+- `PUT /api/user/preferences`
 - `GET /api/today`
+- `POST /api/today/mode`
+- `GET /api/learning-paths`
+- `GET /api/learning-paths/{id}`
 - `POST /api/learning-paths/{id}/start`
+- `GET /api/nodes`
+- `GET /api/nodes/{id}`
+- `GET /api/nodes/{id}/tasks`
+- `GET /api/nodes/{id}/prerequisites`
 - `GET /api/tasks/{id}`
 - `POST /api/task-attempts/start`
 - `POST /api/task-attempts/{id}/submit`
+- `GET /api/reviews/due`
 - `GET /api/reviews/{id}`
 - `POST /api/reviews/{id}/answer`
+- `POST /api/reviews/{id}/snooze`
 - `GET /api/progress/summary`
+- `GET /api/progress/paths/{id}`
 
-Browser-session login/logout routes also exist with focused tests, but full Sanctum package/configuration, CORS credential, stateful domain, preference persistence, node APIs, review due/snooze, and path progress hardening remain B4 work.
-
-Frontend implementation can be planned against the documented V1 API contract, but application code should wait until explicitly requested. Full B4 API hardening remains required before Private Alpha readiness.
+Sanctum SPA auth, credentialed CORS, stateful frontend-domain hardening, preference persistence, node APIs, review due/snooze, path progress, validation/ownership matrix, and expanded seed breadth are implemented in the backend. The frontend now runs against these real V1/B4 contracts and includes a local real-backend smoke.
 
 ## V1 Endpoint Map
 
@@ -36,10 +48,10 @@ Contract decision: use Laravel Sanctum cookie-based SPA auth. `GET /api/user` re
 
 ### User Preferences And Locale
 
-V1 required for defaults; B4 hardening for persisted preferences:
+V1 required for defaults; B4 implements persisted preferences:
 
 - `GET /api/user` with locale preference fields
-- `PUT /api/user/preferences` if persisted preferences are implemented in V1; otherwise B4 hardening
+- `PUT /api/user/preferences`
 
 Minimum preference fields:
 
@@ -55,17 +67,17 @@ Slice 1 content decision:
 - Backend learning content and feedback are German for the first real slice.
 - Frontend app chrome is German and English.
 
-Frontend fallback before persisted preferences exist in local development:
+Frontend fallback before persisted preferences load:
 
 - Detect native browser locale through `navigator.languages`.
-- Allow in-session or local device preference for development only.
+- Use `VITE_DEFAULT_LOCALE`, then the hard fallback locale.
 
 ### Today
 
 Required:
 
 - `GET /api/today`
-- `POST /api/today/mode` is B4 hardening
+- `POST /api/today/mode` exists in B4 but Slice 1 does not render Energy Mode controls
 - `GET /api/progress/summary`
 
 Contract expectations:
@@ -76,7 +88,7 @@ Contract expectations:
 - V1 `GET /api/today` accepts no `mode` query parameter and returns no action `reason`.
 - The frontend must never render more than three actions, even if the backend accidentally returns more.
 
-Contract decision: V1 does not use Today Energy Mode. `POST /api/today/mode` remains B4 and must not be called or rendered by the V1 frontend.
+Contract decision: Slice 1 does not use Today Energy Mode. `POST /api/today/mode` is implemented in B4 but is not called or rendered by the first frontend slice.
 
 Contract decision: backend owns German learning content and feedback display strings, including action `title`, task prompts, answer choices, explanations, and grading feedback. V1 actions do not include `reason`. Frontend owns app chrome translations.
 
@@ -85,8 +97,8 @@ Contract decision: backend owns German learning content and feedback display str
 Required:
 
 - `POST /api/learning-paths/{id}/start`
-- `GET /api/learning-paths` is B4 hardening
-- `GET /api/learning-paths/{id}` is B4 hardening
+- `GET /api/learning-paths`
+- `GET /api/learning-paths/{id}` exists but Slice 1 only needs the compact list
 
 Contract expectations:
 

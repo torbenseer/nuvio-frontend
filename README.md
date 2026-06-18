@@ -2,9 +2,57 @@
 
 Frontend repository for Nuvio.
 
-Status: planning-only. The backend V1 Integrated Learning Loop exists in routes and tests, so the first frontend slice may start when explicitly requested. Do not add frontend application code, scaffold files, runtime dependencies, build configuration, or package manifests during planning-only work. Full B4 Backend API hardening from `../backend/docs/14_RELEASE_ROADMAP.md` remains required before Private Alpha readiness.
+Status: first integrated frontend slice implemented against the real backend V1/B4 API contracts. The app uses Vite, React, TypeScript, TanStack Router, TanStack Query, Zod, React Hook Form, Tailwind CSS, Vitest, MSW, and Playwright.
 
-Current planning artifacts:
+Implemented slice:
+
+`Sanctum login -> Today -> Start Path when needed -> Task -> Feedback -> Review -> compact Progress Summary -> Settings locale/timezone`
+
+The implementation keeps Slice 1 narrow: no dashboards, Skill-Map, AI, simulations, payments, custom tasks, XP, badges, achievements, streaks, reward levels, catch-up pressure, shame copy, or backlog pressure.
+
+## Local Preview
+
+MSW-backed frontend preview:
+
+```bash
+VITE_ENABLE_MSW=true VITE_API_BASE_URL=http://localhost:8000 npm run dev -- --host 127.0.0.1 --port 5174
+```
+
+Open `http://127.0.0.1:5174/login`.
+
+MSW login:
+
+- Email: `ada@example.com`
+- Password: `secret`
+
+Real backend preview:
+
+```bash
+cd ../backend
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+```bash
+cd ../frontend
+VITE_API_BASE_URL=http://127.0.0.1:8000 npm run dev -- --host 127.0.0.1 --port 5174
+```
+
+Seed login when the backend SQLite database is seeded:
+
+- Email: `test@example.com`
+- Password: `password`
+
+## Checks
+
+```bash
+npm run lint
+npm run test:run
+npm run build
+npm run e2e
+npm run e2e:real-backend
+```
+
+Planning artifacts:
 
 - [Docs Index](docs/00_DOCS_INDEX.md)
 - [Post-MVP Frontend Plan](docs/01_POST_MVP_FRONTEND_PLAN.md)

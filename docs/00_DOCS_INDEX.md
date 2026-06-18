@@ -2,7 +2,7 @@
 
 This directory contains the planning and implementation documents for the first integrated Nuvio frontend slice.
 
-Release gates are canonical in `../../backend/docs/14_RELEASE_ROADMAP.md`. The first frontend slice may start after the V1 API subset exists in backend routes and tests. F2 Integrated Alpha Candidate still requires real backend integration and B4 before Private Alpha readiness.
+Release gates are canonical in `../../backend/docs/14_RELEASE_ROADMAP.md`. The first frontend slice is now implemented against the real backend V1/B4 API contracts. F2 Integrated Alpha Candidate still requires continued real-backend integration confidence before Private Alpha readiness.
 
 Read in this order:
 
@@ -20,7 +20,28 @@ Read in this order:
 
 ## Current Position
 
-The backend V1 API subset is real in routes and tests. This repository is still planning-only until a frontend implementation task is explicitly requested. Full B4 API hardening remains required before Private Alpha readiness.
+The backend V1/B4 API subset is real in routes and tests. This repository now contains the first runnable frontend slice with:
+
+- Vite React TypeScript app scaffold.
+- TanStack Router and TanStack Query.
+- Zod API contract parsing.
+- React Hook Form task/review/settings forms.
+- Sanctum CSRF -> login -> session -> logout flow with `credentials: "include"` and `X-XSRF-TOKEN`.
+- Login, Today, Start Path, Task, Review, Feedback, compact Progress Summary, and narrow Settings.
+- English/German app chrome with backend-provided German learning content rendered as returned.
+- MSW fixtures parsed through the same Zod schemas.
+- Vitest component/API tests.
+- Playwright MSW flows and a separate real-backend smoke.
+
+Useful commands:
+
+```bash
+npm run lint
+npm run test:run
+npm run build
+npm run e2e
+npm run e2e:real-backend
+```
 
 ## First Slice
 

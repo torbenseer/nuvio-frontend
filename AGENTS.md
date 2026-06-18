@@ -1,18 +1,19 @@
 # Frontend Agent Guide
 
-This repository is a planning repository until the backend MVP API is implemented in routes and tests.
+This repository now contains the first integrated Nuvio frontend slice against the real backend V1/B4 API contracts.
 
 - Repository: `https://github.com/torbenseer/nuvio-frontend`
 - Parent coordination repo: `https://github.com/torbenseer/nuvio`
 - Backend sibling repo: `https://github.com/torbenseer/nuvio-backend`
 
-- Do not add frontend application code, scaffold files, runtime dependencies, build configuration, or package manifests yet.
+- Application code is allowed when it stays aligned to the real backend contracts and the narrow Slice 1 scope.
 - Treat `../backend/docs/05_API_SPEC.md` as the canonical API contract.
 - Treat `../backend/CONTEXT.md` as the canonical domain glossary.
 - Use `docs/00_DOCS_INDEX.md` as the frontend documentation entry point.
-- Keep first-slice planning focused on Login, Today, Start Path, Task, Review, Feedback, and narrow Settings.
+- Keep Slice 1 focused on Login, Today, Start Path, Task, Review, Feedback, Progress Summary, and narrow Settings.
 - Follow `docs/11_UI_GUIDELINE.md` for design tokens, component style, and product copy.
 - Keep UI copy friendly, motivating, concrete, and free of pressure mechanics.
+- Use MSW for frontend contract/UI tests and `npm run e2e:real-backend` for the explicit local real-backend smoke.
 
 ## Issue Handling
 
