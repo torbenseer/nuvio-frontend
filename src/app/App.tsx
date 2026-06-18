@@ -18,7 +18,7 @@ import { z } from "zod";
 import { ApiClient, type SubmitPayload } from "../api/client";
 import { type ApiErrorKind, isApiError } from "../api/errors";
 import { queryKeys } from "../api/queryKeys";
-import type { LearningPathSummary, ProgressSummary, TodayAction } from "../api/schemas";
+import type { LearningPathDetail, LearningPathSummary, ProgressSummary, SelfAssessment, TodayAction } from "../api/schemas";
 import { loadRuntimeConfig } from "../config";
 import { initI18n, resolveInitialLocale, type SupportedLocale } from "../i18n";
 
@@ -169,19 +169,19 @@ function ProtectedLayout() {
 
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-      <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+      <header className="app-header">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" className="font-semibold">
+          <Link to="/" className="brand-link">
             {t("appName")}
           </Link>
           <nav className="flex flex-wrap items-center justify-end gap-2 text-sm" aria-label="App">
-            <Link to="/" className="rounded-sm px-2 py-1">
+            <Link to="/" className="nav-link">
               {t("today")}
             </Link>
-            <Link to="/settings" className="rounded-sm px-2 py-1">
+            <Link to="/settings" className="nav-link">
               {t("settings")}
             </Link>
-            <button className="rounded-sm border border-[var(--color-border)] px-3 py-1" onClick={() => logout.mutate()} type="button">
+            <button className="nav-button" onClick={() => logout.mutate()} type="button">
               {t("logout")}
             </button>
           </nav>
@@ -289,14 +289,25 @@ function TodayActionCard({ action, onOpen }: { action: TodayAction; onOpen: () =
         : action.type === "progress_only"
           ? t("todayScreen.progressOnly")
           : t("todayScreen.task");
+  const typeLabel =
+    action.type === "review"
+      ? t("todayScreen.type.review")
+      : action.type === "start_path"
+        ? t("todayScreen.type.startPath")
+        : action.type === "progress_only"
+          ? t("todayScreen.type.progress")
+          : t("todayScreen.type.task");
 
   return (
     <article className={`today-action ${action.type === "review" ? "today-action-review" : ""}`}>
-      <div>
+      <div className="today-action-main">
         <h2 className="max-w-[42ch] text-[18px] font-semibold leading-snug">{action.title}</h2>
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">{t("todayScreen.minutes", { count: action.estimated_minutes })}</p>
+        <p className="meta-row">
+          <span>{typeLabel}</span>
+          <span>{t("todayScreen.minutes", { count: action.estimated_minutes })}</span>
+        </p>
       </div>
-      <Button className="mt-3 w-fit" onClick={onOpen} type="button">
+      <Button className="today-action-button" onClick={onOpen} type="button">
         {label}
       </Button>
     </article>
@@ -308,12 +319,12 @@ function ProgressSummaryPanel({ progress, loading }: { progress?: ProgressSummar
   const hasAnyProgress = progress ? progress.active_paths + progress.practiced_nodes + progress.review_due_nodes + progress.retained_nodes > 0 : false;
 
   return (
-    <aside className="h-fit rounded-md border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4" aria-label={t("progress.title")}>
+    <aside className="progress-panel" aria-label={t("progress.title")}>
       <h2 className="text-[18px] font-semibold">{t("progress.title")}</h2>
       {loading ? <p className="mt-3 text-sm text-[var(--color-text-muted)]">...</p> : null}
       {progress ? (
         <>
-          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+          <dl className="progress-grid">
             <Stat label={t("progress.activePaths")} value={progress.active_paths} />
             <Stat label={t("progress.practiced")} value={progress.practiced_nodes} />
             <Stat label={t("progress.reviewDue")} value={progress.review_due_nodes} />
@@ -333,38 +344,78 @@ function StartPathScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [selfAssessment, setSelfAssessment] = useState<SelfAssessment | null>(null);
   const paths = useQuery({ queryKey: queryKeys.learningPaths.list, queryFn: () => api.learningPaths() });
+  const pathDetail = useQuery({ queryKey: queryKeys.learningPaths.detail(selectedPathId), queryFn: () => api.learningPath(selectedPathId) });
   const startPath = useMutation({
-    mutationFn: (pathId: number) => api.startPath(pathId),
+    mutationFn: (values: { pathId: number; selfAssessment: SelfAssessment }) =>
+      api.startPath(values.pathId, { self_assessment: values.selfAssessment }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.today.current });
       await queryClient.invalidateQueries({ queryKey: queryKeys.progress.summary });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.today.current });
+      const nextActions = await queryClient.fetchQuery({ queryKey: queryKeys.today.current, queryFn: () => api.today() });
+      const nextAction = nextActions[0];
+
+      if (nextAction?.type === "task") {
+        await navigate({ to: "/task/$taskId", params: { taskId: String(nextAction.target.id) } });
+        return;
+      }
+
+      if (nextAction?.type === "review") {
+        await navigate({ to: "/review/$reviewId", params: { reviewId: String(nextAction.target.id) } });
+        return;
+      }
+
       await navigate({ to: "/" });
     },
   });
   const sortedPaths = useMemo(() => sortPaths(paths.data ?? [], selectedPathId), [paths.data, selectedPathId]);
+  const selectedPath = sortedPaths.find((path) => path.id === selectedPathId) ?? sortedPaths[0];
+  const firstNode = pathDetail.data?.nodes[0]?.title;
+  const startDisabled = !selectedPath || !selfAssessment || startPath.isPending;
 
   return (
-    <section className="mx-auto max-w-2xl" aria-labelledby="start-path-heading">
-      <h1 id="start-path-heading" className="text-[22px] font-semibold leading-tight">
-        {t("startPath.heading")}
-      </h1>
-      <div className="mt-5 grid gap-3">
-        {paths.isLoading ? <SkeletonRows /> : null}
+    <section className="start-path-shell" aria-labelledby="start-path-heading">
+      <div className="path-intro">
+        <p className="eyebrow">{t("startPath.eyebrow")}</p>
+        <h1 id="start-path-heading" className="text-[22px] font-semibold leading-tight">
+          {selectedPath?.title ?? t("startPath.heading")}
+        </h1>
+        {selectedPath ? (
+          <p className="mt-2 text-sm text-[var(--color-text-muted)]">
+            {selectedPath.subject ? `${selectedPath.subject} · ` : ""}
+            {t("todayScreen.minutes", { count: selectedPath.estimated_minutes })} · {t("startPath.nodes", { count: selectedPath.node_count })}
+            {firstNode ? ` · ${t("startPath.firstNode", { title: firstNode })}` : ""}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="mt-5 grid gap-4">
+        {paths.isLoading || pathDetail.isLoading ? <SkeletonRows /> : null}
         {paths.isError ? <ErrorState error={paths.error} retry={() => void paths.refetch()} title={t("startPath.loadError")} /> : null}
+        {pathDetail.isError ? <ErrorState error={pathDetail.error} retry={() => void pathDetail.refetch()} title={t("startPath.loadError")} /> : null}
         {!paths.isLoading && !paths.isError && sortedPaths.length === 0 ? <EmptyState title={t("startPath.empty")} /> : null}
-        {sortedPaths.map((path) => (
-          <article key={path.id} className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-panel)]">
-            <h2 className="text-[18px] font-semibold">{path.title}</h2>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              {path.subject ? `${path.subject} · ` : ""}
-              {t("todayScreen.minutes", { count: path.estimated_minutes })} · {t("startPath.nodes", { count: path.node_count })}
-            </p>
-            <Button className="mt-3" disabled={startPath.isPending} onClick={() => startPath.mutate(path.id)} type="button">
-              {startPath.isPending ? t("startPath.starting") : t("startPath.start")}
+        {selectedPath && pathDetail.data ? (
+          <>
+            <AssessmentOptions value={selfAssessment} onChange={setSelfAssessment} />
+            <MiniExplanation detail={pathDetail.data} assessment={selfAssessment} />
+            {startPath.isError ? (
+              <p className="text-sm text-[var(--color-warning)]" role="alert">
+                {t(errorKey(startPath.error))}
+              </p>
+            ) : null}
+            <Button
+              className="w-fit"
+              disabled={startDisabled}
+              onClick={() => {
+                if (selectedPath && selfAssessment) startPath.mutate({ pathId: selectedPath.id, selfAssessment });
+              }}
+              type="button"
+            >
+              {startPath.isPending ? t("startPath.starting") : t("startPath.startWithTask")}
             </Button>
-          </article>
-        ))}
+          </>
+        ) : null}
       </div>
     </section>
   );
@@ -378,6 +429,55 @@ function sortPaths(paths: LearningPathSummary[], selectedPathId: number) {
     if (b.slug === "algebra-foundations") return 1;
     return a.title.localeCompare(b.title);
   });
+}
+
+const selfAssessmentOptions: SelfAssessment[] = ["new", "rough", "confident"];
+
+function AssessmentOptions({ value, onChange }: { value: SelfAssessment | null; onChange: (value: SelfAssessment) => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <fieldset className="assessment-group">
+      <legend className="text-[18px] font-semibold">{t("startPath.assessmentQuestion")}</legend>
+      <div className="mt-3 grid gap-2">
+        {selfAssessmentOptions.map((option) => (
+          <label key={option} className={`assessment-option ${value === option ? "assessment-option-active" : ""}`}>
+            <input
+              checked={value === option}
+              className="sr-only"
+              name="self-assessment"
+              onChange={() => onChange(option)}
+              type="radio"
+              value={option}
+            />
+            <span className="font-semibold">{t(`startPath.assessment.${option}.label`)}</span>
+            <span className="text-sm text-[var(--color-text-muted)]">{t(`startPath.assessment.${option}.hint`)}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function MiniExplanation({ detail, assessment }: { detail: LearningPathDetail; assessment: SelfAssessment | null }) {
+  const { t } = useTranslation();
+
+  if (!assessment) {
+    return <p className="mini-explanation-placeholder">{t("startPath.chooseFirst")}</p>;
+  }
+
+  const explanation = detail.intro_explanations[assessment];
+
+  return (
+    <article className="mini-explanation" aria-live="polite">
+      <p className="eyebrow">{t("startPath.miniExplanation")}</p>
+      <h2 className="text-[18px] font-semibold leading-snug">{explanation.title}</h2>
+      <p className="mt-2 max-w-[58ch] leading-relaxed">{explanation.body}</p>
+      <p className="mt-3 text-sm text-[var(--color-text-muted)]">
+        <span className="font-semibold text-[var(--color-text)]">{t("startPath.usefulness")}</span> {explanation.usefulness}
+      </p>
+    </article>
+  );
 }
 
 function TaskScreen() {
@@ -465,7 +565,7 @@ function AnswerSurface(
 
   return (
     <WorkSurface title={props.submitKind === "review" ? t("task.reviewHeading") : t("task.heading")} prompt={props.prompt}>
-      <form className="mt-5" onSubmit={form.handleSubmit(submitAnswer)}>
+      <form className="answer-panel" onSubmit={form.handleSubmit(submitAnswer)}>
         <Field label={t("task.answer")} helper={t("task.answerHelp")} error={fieldError ?? undefined}>
           <input className="input" inputMode="decimal" aria-invalid={Boolean(fieldError)} {...form.register("answer")} />
         </Field>
@@ -496,7 +596,7 @@ function FeedbackScreen() {
   const fallback = search.result ? t(`feedback.${search.result}`) : t("feedback.incorrect");
 
   return (
-    <section className="mx-auto max-w-xl rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-5" aria-labelledby="feedback-heading">
+    <section className="feedback-surface" aria-labelledby="feedback-heading">
       <h1 id="feedback-heading" className="text-[22px] font-semibold">
         {t("feedback.heading")}
       </h1>
@@ -561,11 +661,11 @@ function SettingsScreen() {
 
 function WorkSurface({ title, prompt, children }: { title: string; prompt: string; children?: ReactNode }) {
   return (
-    <section className="mx-auto max-w-3xl rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-5" aria-labelledby="work-heading">
+    <section className="work-surface" aria-labelledby="work-heading">
       <h1 id="work-heading" className="text-[22px] font-semibold leading-tight">
         {title}
       </h1>
-      <p className="mt-5 max-w-[68ch] text-base leading-relaxed">{prompt}</p>
+      <p className="task-prompt">{prompt}</p>
       {children}
     </section>
   );

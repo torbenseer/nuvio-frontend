@@ -24,11 +24,15 @@ test("starts path from Today action", async ({ page }) => {
   await login(page);
   await page.getByRole("button", { name: "Pfad starten" }).click();
 
-  await expect(page.getByRole("heading", { name: "Lernpfad starten" })).toBeVisible();
-  await page.getByRole("button", { name: "Pfad starten" }).click();
+  await expect(page.getByRole("heading", { name: "Algebra Foundations" })).toBeVisible();
+  await expect(page.getByText("Wie nah ist dir das Thema gerade?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mit erster Aufgabe starten" })).toBeDisabled();
+  await page.getByRole("radio", { name: /Neu für mich/ }).click();
+  await expect(page.getByText("Lineare Gleichungen sind kleine Rückwärtsrätsel.")).toBeVisible();
+  await page.getByRole("button", { name: "Mit erster Aufgabe starten" }).click();
 
-  await expect(page.getByRole("heading", { name: "Heute" })).toBeVisible();
-  await expect(page.getByText("Lineare Gleichungen ueben")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aufgabe" })).toBeVisible();
+  await expect(page.getByText("Loese 2x + 3 = 11.")).toBeVisible();
 });
 
 test("Today caps a four-action response", async ({ page }) => {
@@ -99,6 +103,16 @@ test("keeps Today usable on mobile", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "Heute" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);
+});
+
+test("keeps Start Path assessment usable on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/start-path/10");
+
+  await expect(page.getByRole("heading", { name: "Algebra Foundations" })).toBeVisible();
+  await page.getByRole("radio", { name: /Ich kenne es grob/ }).click();
+  await expect(page.getByText("Du kennst die Idee wahrscheinlich schon: beide Seiten bleiben im Gleichgewicht.")).toBeVisible();
   await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);
 });
 

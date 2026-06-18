@@ -32,14 +32,41 @@ const resources = {
         review: "Review öffnen",
         progressOnly: "Stand ansehen",
         minutes: "ca. {{count}} Min.",
+        type: {
+          task: "Aufgabe",
+          review: "Review",
+          startPath: "Start",
+          progress: "Stand",
+        },
       },
       startPath: {
         heading: "Lernpfad starten",
+        eyebrow: "Neuer Themenbereich",
         empty: "Gerade ist noch kein Pfad verfügbar.",
         loadError: "Die Lernpfade sind gerade nicht erreichbar.",
         start: "Pfad starten",
+        startWithTask: "Mit erster Aufgabe starten",
         starting: "Wird gestartet",
         nodes: "{{count}} Lernknoten",
+        firstNode: "Start: {{title}}",
+        assessmentQuestion: "Wie nah ist dir das Thema gerade?",
+        chooseFirst: "Wähle kurz aus, wo du stehst. Danach zeigt Nuvio dir den passenden Einstieg.",
+        miniExplanation: "Kurz einordnen",
+        usefulness: "Wofür ist das gut?",
+        assessment: {
+          new: {
+            label: "Neu für mich",
+            hint: "Ich brauche erst die Grundidee.",
+          },
+          rough: {
+            label: "Ich kenne es grob",
+            hint: "Ich brauche einen schnellen Anker.",
+          },
+          confident: {
+            label: "Ich kann es schon recht gut",
+            hint: "Ich will kurz prüfen und festigen.",
+          },
+        },
       },
       task: {
         heading: "Aufgabe",
@@ -118,14 +145,41 @@ const resources = {
         review: "Open review",
         progressOnly: "View status",
         minutes: "about {{count}} min",
+        type: {
+          task: "Task",
+          review: "Review",
+          startPath: "Start",
+          progress: "Status",
+        },
       },
       startPath: {
         heading: "Start learning path",
+        eyebrow: "New topic area",
         empty: "No path is available right now.",
         loadError: "Learning paths are not reachable right now.",
         start: "Start path",
+        startWithTask: "Start with first task",
         starting: "Starting",
         nodes: "{{count}} learning nodes",
+        firstNode: "Starts with: {{title}}",
+        assessmentQuestion: "How close does this topic feel right now?",
+        chooseFirst: "Pick where you are right now. Nuvio will show the matching entry point.",
+        miniExplanation: "Quick orientation",
+        usefulness: "What is this good for?",
+        assessment: {
+          new: {
+            label: "New to me",
+            hint: "I need the core idea first.",
+          },
+          rough: {
+            label: "I roughly know it",
+            hint: "I need a quick anchor.",
+          },
+          confident: {
+            label: "I know it fairly well",
+            hint: "I want to check and solidify it.",
+          },
+        },
       },
       task: {
         heading: "Task",

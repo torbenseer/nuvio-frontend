@@ -81,6 +81,46 @@ describe("Nuvio first slice", () => {
     expect(screen.queryByText("Nicht rendern")).not.toBeInTheDocument();
   });
 
+  test("Start Path asks for self-assessment before starting", async () => {
+    await renderApp("/start-path/10");
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { name: "Algebra Foundations" })).toBeVisible();
+    expect(screen.getByText("Wie nah ist dir das Thema gerade?")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Mit erster Aufgabe starten" })).toBeDisabled();
+
+    await user.click(screen.getByRole("radio", { name: /Neu für mich/ }));
+    expect(screen.getByText("Lineare Gleichungen sind kleine Rückwärtsrätsel.")).toBeVisible();
+
+    await user.click(screen.getByRole("radio", { name: /Ich kenne es grob/ }));
+    expect(screen.getByText("Du kennst die Idee wahrscheinlich schon: beide Seiten bleiben im Gleichgewicht.")).toBeVisible();
+
+    await user.click(screen.getByRole("radio", { name: /Ich kann es schon recht gut/ }));
+    expect(screen.getByText("Hier geht es nicht um die Regel, sondern um Tempo und Sicherheit.")).toBeVisible();
+  });
+
+  test("Start Path submits self-assessment and opens the first task", async () => {
+    let started = false;
+    let requestBody: unknown;
+    server.use(
+      http.get("*/api/today", () => HttpResponse.json(started ? fixtures.todayTask() : fixtures.todayStartPath())),
+      http.post("*/api/learning-paths/:id/start", async ({ request }) => {
+        requestBody = await request.json();
+        started = true;
+        return HttpResponse.json(fixtures.enrollment("rough"));
+      }),
+    );
+
+    await renderApp("/start-path/10");
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("radio", { name: /Ich kenne es grob/ }));
+    await user.click(screen.getByRole("button", { name: "Mit erster Aufgabe starten" }));
+
+    expect(requestBody).toEqual({ self_assessment: "rough" });
+    expect(await screen.findByText("Loese 2x + 3 = 11.")).toBeVisible();
+  });
+
   test("Task supports numeric answer, unsure, and skip", async () => {
     await renderApp("/task/800");
     const user = userEvent.setup();
