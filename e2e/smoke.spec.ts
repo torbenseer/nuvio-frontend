@@ -27,7 +27,7 @@ test("starts path from Today action", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Algebra Foundations" })).toBeVisible();
   await expect(page.getByText("Wie nah ist dir das Thema gerade?")).toBeVisible();
   await expect(page.getByRole("button", { name: "Mit erster Aufgabe starten" })).toBeDisabled();
-  await page.getByRole("radio", { name: /Neu für mich/ }).click();
+  await page.getByText("Neu für mich").click();
   await expect(page.getByText("Lineare Gleichungen sind kleine Rückwärtsrätsel.")).toBeVisible();
   await page.getByRole("button", { name: "Mit erster Aufgabe starten" }).click();
 
@@ -111,7 +111,7 @@ test("keeps Start Path assessment usable on mobile", async ({ page }) => {
   await page.goto("/start-path/10");
 
   await expect(page.getByRole("heading", { name: "Algebra Foundations" })).toBeVisible();
-  await page.getByRole("radio", { name: /Ich kenne es grob/ }).click();
+  await page.getByText("Ich kenne es grob").click();
   await expect(page.getByText("Du kennst die Idee wahrscheinlich schon: beide Seiten bleiben im Gleichgewicht.")).toBeVisible();
   await expect(page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).resolves.toBe(true);
 });
