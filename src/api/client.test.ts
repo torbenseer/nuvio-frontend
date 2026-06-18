@@ -40,9 +40,36 @@ const server = setupServer(
       meta: { limit: 3, hidden_due_reviews: 99 },
     });
   }),
-  http.post(`${baseUrl}/api/learning-paths/:id/start`, ({ params }) =>
+  http.post(`${baseUrl}/api/learning-paths/:id/start`, async ({ params, request }) => {
+    requests.push({ method: "POST", url: `/api/learning-paths/${params.id}/start`, body: await request.json() });
+    return HttpResponse.json({
+      data: { id: 300, learning_path_id: Number(params.id), status: "active", self_assessment: "rough", started_at: "2026-06-18T09:00:00Z" },
+    });
+  }),
+  http.get(`${baseUrl}/api/learning-paths/:id`, ({ params }) =>
     HttpResponse.json({
-      data: { id: 300, learning_path_id: Number(params.id), status: "active", started_at: "2026-06-18T09:00:00Z" },
+      data: {
+        id: Number(params.id),
+        title: "Algebra Foundations",
+        nodes: [{ id: 5, title: "Lineare Gleichungen", position: 1 }],
+        intro_explanations: {
+          new: {
+            title: "Lineare Gleichungen sind kleine Rückwärtsrätsel.",
+            body: "Du suchst die Zahl, die eine Aussage wahr macht.",
+            usefulness: "Du kannst unbekannte Werte ausrechnen.",
+          },
+          rough: {
+            title: "Du kennst die Idee wahrscheinlich schon.",
+            body: "Beide Seiten bleiben im Gleichgewicht.",
+            usefulness: "Du erkennst den nächsten Schritt schneller.",
+          },
+          confident: {
+            title: "Hier geht es um Tempo und Sicherheit.",
+            body: "Du prüfst, ob die Grundlagen sitzen.",
+            usefulness: "Du machst Wissen abrufbarer.",
+          },
+        },
+      },
     }),
   ),
   http.get(`${baseUrl}/api/tasks/:id`, ({ params }) =>
@@ -130,8 +157,18 @@ describe("ApiClient contracts", () => {
     expect(requests[0]).toMatchObject({ method: "GET", url: "/api/today" });
   });
 
-  test("parses start path, task, attempt submit, review, and progress contracts", async () => {
-    await expect(client.startPath(10)).resolves.toMatchObject({ learning_path_id: 10, status: "active" });
+  test("parses start path, learning path detail, task, attempt submit, review, and progress contracts", async () => {
+    await expect(client.startPath(10, { self_assessment: "rough" })).resolves.toMatchObject({
+      learning_path_id: 10,
+      status: "active",
+      self_assessment: "rough",
+    });
+    expect(requests[0]).toMatchObject({ body: { self_assessment: "rough" } });
+    await expect(client.learningPath(10)).resolves.toMatchObject({
+      intro_explanations: {
+        new: { title: "Lineare Gleichungen sind kleine Rückwärtsrätsel." },
+      },
+    });
     const task = await client.task(10);
     expect(task).toMatchObject({ id: 10, task_version_id: 70, type: "numeric" });
     const attempt = await client.startTaskAttempt({ task_id: task.id, task_version_id: task.task_version_id });

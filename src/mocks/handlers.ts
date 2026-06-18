@@ -69,9 +69,11 @@ export const handlers = [
   }),
   http.get("*/api/progress/summary", () => HttpResponse.json(fixtures.progress())),
   http.get("*/api/learning-paths", () => HttpResponse.json(fixtures.learningPaths())),
-  http.post("*/api/learning-paths/:id/start", () => {
+  http.get("*/api/learning-paths/:id", () => HttpResponse.json(fixtures.learningPath())),
+  http.post("*/api/learning-paths/:id/start", async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as { self_assessment?: "new" | "rough" | "confident" };
     pathStarted = true;
-    return HttpResponse.json(fixtures.enrollment());
+    return HttpResponse.json(fixtures.enrollment(body.self_assessment ?? null));
   }),
   http.get("*/api/tasks/:id", ({ params }) => HttpResponse.json(fixtures.task(Number(params.id)))),
   http.post("*/api/task-attempts/start", () => HttpResponse.json(fixtures.startedAttempt())),

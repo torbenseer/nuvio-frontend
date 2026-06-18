@@ -31,6 +31,14 @@ export const learningPathSummarySchema = z.object({
   node_count: z.number(),
 });
 
+export const selfAssessmentSchema = z.enum(["new", "rough", "confident"]);
+
+export const introExplanationSchema = z.object({
+  title: z.string(),
+  body: z.string(),
+  usefulness: z.string(),
+});
+
 export const learningPathDetailSchema = z.object({
   id: z.number(),
   title: z.string(),
@@ -41,6 +49,11 @@ export const learningPathDetailSchema = z.object({
       position: z.number(),
     }),
   ),
+  intro_explanations: z.object({
+    new: introExplanationSchema,
+    rough: introExplanationSchema,
+    confident: introExplanationSchema,
+  }),
 });
 
 export const todayActionSchema = z.object({
@@ -63,6 +76,7 @@ export const enrollmentSchema = z.object({
   id: z.number(),
   learning_path_id: z.number(),
   status: z.string(),
+  self_assessment: selfAssessmentSchema.nullable(),
   started_at: z.string().nullable(),
 });
 
@@ -158,6 +172,8 @@ export const progressSummaryResponseSchema = dataEnvelope(progressSummarySchema)
 
 export type User = z.infer<typeof userSchema>;
 export type LearningPathSummary = z.infer<typeof learningPathSummarySchema>;
+export type LearningPathDetail = z.infer<typeof learningPathDetailSchema>;
+export type SelfAssessment = z.infer<typeof selfAssessmentSchema>;
 export type TodayAction = z.infer<typeof todayActionSchema>;
 export type Task = z.infer<typeof taskSchema>;
 export type ReviewDetail = z.infer<typeof reviewDetailSchema>;

@@ -1,5 +1,6 @@
 import {
   enrollmentResponseSchema,
+  learningPathDetailResponseSchema,
   learningPathsResponseSchema,
   loginResponseSchema,
   preferencesResponseSchema,
@@ -39,6 +40,47 @@ export const fixtures = {
           node_count: 3,
         },
       ],
+    }),
+  learningPath: () =>
+    learningPathDetailResponseSchema.parse({
+      data: {
+        id: 10,
+        title: "Algebra Foundations",
+        nodes: [
+          {
+            id: 201,
+            title: "Lineare Gleichungen lösen",
+            position: 1,
+          },
+          {
+            id: 202,
+            title: "Gleichungen mit Klammern lösen",
+            position: 2,
+          },
+          {
+            id: 203,
+            title: "Lineare Gleichungen aus Texten aufstellen",
+            position: 3,
+          },
+        ],
+        intro_explanations: {
+          new: {
+            title: "Lineare Gleichungen sind kleine Rückwärtsrätsel.",
+            body: "Du suchst die Zahl, die eine Aussage wahr macht: 2x + 3 = 11. Erst entfernst du, was x stört, dann bleibt x allein.",
+            usefulness: "Du kannst unbekannte Werte ausrechnen, statt sie zu raten.",
+          },
+          rough: {
+            title: "Du kennst die Idee wahrscheinlich schon: beide Seiten bleiben im Gleichgewicht.",
+            body: "Der Trick ist, jeden Schritt auf beiden Seiten gleich zu machen. So wird aus einer vollen Gleichung nach und nach x = ...",
+            usefulness: "Du rechnest sauberer und erkennst schneller, welcher Schritt als Nächstes passt.",
+          },
+          confident: {
+            title: "Hier geht es nicht um die Regel, sondern um Tempo und Sicherheit.",
+            body: "Du prüfst, ob du Gleichungen ohne Umweg umformen kannst und wo Klammern oder Textaufgaben dich kurz ausbremsen.",
+            usefulness: "Du machst die Grundlagen automatisch genug für schwierigere Aufgaben.",
+          },
+        },
+      },
     }),
   todayStartPath: () =>
     todaySchema.parse({
@@ -131,9 +173,9 @@ export const fixtures = {
     progressSummaryResponseSchema.parse({
       data: { active_paths: 1, practiced_nodes: 1, review_due_nodes: 0, retained_nodes: 1, reviews_due: 0 },
     }),
-  enrollment: () =>
+  enrollment: (selfAssessment: "new" | "rough" | "confident" | null = null) =>
     enrollmentResponseSchema.parse({
-      data: { id: 300, learning_path_id: 10, status: "active", started_at: "2026-06-18T09:00:00Z" },
+      data: { id: 300, learning_path_id: 10, status: "active", self_assessment: selfAssessment, started_at: "2026-06-18T09:00:00Z" },
     }),
   task: (id = 800) =>
     taskResponseSchema.parse({

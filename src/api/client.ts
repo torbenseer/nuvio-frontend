@@ -16,6 +16,7 @@ import {
   todaySchema,
   userResponseSchema,
 } from "./schemas";
+import type { SelfAssessment } from "./schemas";
 
 type RequestBody = Record<string, unknown>;
 type RequestInit = { method?: string; body?: RequestBody; headers?: Record<string, string> };
@@ -66,9 +67,10 @@ export class ApiClient {
     return this.request(`/api/learning-paths/${learningPathId}`, learningPathDetailResponseSchema);
   }
 
-  startPath(learningPathId: number) {
+  startPath(learningPathId: number, payload: { self_assessment?: SelfAssessment } = {}) {
     return this.request(`/api/learning-paths/${learningPathId}/start`, enrollmentResponseSchema, {
       method: "POST",
+      body: payload,
     });
   }
 
